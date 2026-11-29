@@ -1163,9 +1163,9 @@ const STASH = [
   { id: 'sephora-shadow-stick-liner', brand: 'Sephora Collection', name: '12H Colorful Shadow Stick & Liner', category: 'Eyeshadow', cols: 4, shades: [
     { name: 'Baby Blue Matte', code: '21', finish: 'Cream matte', group: 'matte', hex: '#a3d5e6', also: ['Graphic liner'], desc: 'Opaque pastel baby blue in a waterproof stick. Smudge over the lid as eyeshadow or draw with it as a liner.' },
   ] },
-  { id: 'sephora-special-effects-liner', brand: 'Sephora Collection', name: '12H Colorful Special Effects Multichrome Eyeliner', category: 'Graphic liner', pencil: true, cols: 4, shades: [
+  { id: 'sephora-special-effects-liner', brand: 'Sephora Collection', name: '12H Colorful Special Effects Multichrome Eyeliner', category: 'Graphic liner', cols: 4, shades: [
     { name: 'Red Solstice', code: '01', finish: 'Multichrome', group: 'metallic', hex: '#b8392b', desc: 'Red pencil that shifts to bronze and orange as the light changes. Use along the lashes or for graphic liner.' },
-    { name: 'Celestial Blue', code: '03', finish: 'Multichrome', group: 'metallic', hex: '#2f3c9c', desc: 'Navy blue pencil that shifts to plum and purple as the light changes. Use along the lashes or for graphic liner.' },
+    { name: 'Celestial Blue', code: '03', finish: 'Multichrome', group: 'metallic', hex: '#2f3c9c', water: true, desc: 'Navy blue pencil that shifts to plum and purple as the light changes. Use along the lashes or for graphic liner.' },
   ] },
   { id: 'sephora-intense-ink-felt', brand: 'Sephora Collection', name: '12H Intense Ink Felt Liner Classic Line', category: 'Graphic liner', cols: 4, shades: [
     { name: 'Vivid Pink', code: '07', finish: 'Matte', group: 'matte', hex: '#e8386f', desc: 'Bright pink waterproof felt-tip liner with a precise tip for wings and fine graphic lines.' },
@@ -1207,7 +1207,10 @@ const STASH = [
   { id: 'maybelline-brow-inserts', brand: 'Maybelline New York', name: 'Brow Inserts Eyebrow Multiplying Pen & Brush', category: 'Brow', cols: 4, shades: [
     { name: 'Ash Brown', code: '', finish: 'Pen + gel', group: 'matte', hex: '#8a7b6d', desc: 'Cool light brown with ash undertones. Two ends: shake the pen and draw hair-like strokes (step 1), then brush the brows up and out with the tinted gel (step 2). Shade name from the Maybelline range; confirm it matches your tube.' },
   ] },
-  { id: 'nyx-epic-inky-stix', brand: 'NYX Professional Makeup', name: 'Epic Inky Stix Waterproof Cream Gel Eyeliner', category: 'Graphic liner', pencil: true, cols: 4, shades: [
+  { id: 'nyx-epic-ink-liner', brand: 'NYX Professional Makeup', name: 'Epic Ink Waterproof Liquid Liner', category: 'Eyeliner', cols: 4, shades: [
+    { name: 'Black', code: '01', finish: 'Liquid', group: 'matte', hex: '#141112', desc: 'Waterproof black liquid liner with a brush tip. Draw along the upper lash line and flick out for a wing. Not for the waterline.' },
+  ] },
+  { id: 'nyx-epic-inky-stix', brand: 'NYX Professional Makeup', name: 'Epic Inky Stix Waterproof Cream Gel Eyeliner', category: 'Graphic liner', cols: 4, shades: [
     { name: 'Cobalt Click', code: '06', finish: 'Cream gel', group: 'matte', hex: '#1f48c8', desc: 'Bright cobalt blue waterproof cream gel pencil with a slanted tip. Use along the lashes or for graphic liner. Swatch color estimated from the shade name.' },
   ] },
   { id: 'nyx-epic-ink-glitz', brand: 'NYX Professional Makeup', name: 'Epic Ink Glitz Waterproof Liquid Eyeliner', category: 'Graphic liner', cols: 4, shades: [
@@ -1748,7 +1751,7 @@ function coverageMiss(sh, slot, vKey) {
 function buildLook(keep = [], keepVibe = null, keepNat) {
   const vKey = keepVibe || (vibe === 'surprise' ? pick(Object.keys(VIBES)) : vibe), v = VIBES[vKey];
   const shades = allShades(), eye = shades.filter(sh => EYE_CATS.includes(sh.product.category));
-  const hasPencil = shades.some(sh => sh.product.pencil); // only eye pencils go on the waterline, never eyeshadow
+  const hasPencil = shades.some(sh => sh.water); // only the pencils KK uses on her waterline, never eyeshadow
   const steps = eye.length ? v.slots.filter(slot => slot !== 'waterline' || hasPencil).map(slot => ({ slot, sh: null, locked: false })) : [];
   const kept = c => keep.some(k => k.slot === 'cat:' + c);
   const wants = cat => cat === 'Freckle pen' ? (kept(cat) || frecklesMode === 'on' || (frecklesMode === 'random' && Math.random() < .35))
@@ -1788,7 +1791,7 @@ function buildLook(keep = [], keepVibe = null, keepNat) {
     const ref = nat ? null : refOf();
     const tgt = nat && NAT_SLOT[st.slot] ? labOf(nat[NAT_SLOT[st.slot]]) : null;
     let best = null, bs = Infinity;
-    for (const sh of (st.slot === 'waterline' ? shades.filter(x => x.product.pencil) : eye)) { const sc = slotScore(sh, st.slot, v, ref, used, true, fam, tgt); if (sc < bs) { bs = sc; best = sh; } }
+    for (const sh of (st.slot === 'waterline' ? shades.filter(x => x.water) : eye)) { const sc = slotScore(sh, st.slot, v, ref, used, true, fam, tgt); if (sc < bs) { bs = sc; best = sh; } }
     put(st, best, false);
   }
   const ref = refOf();
@@ -2306,7 +2309,7 @@ $('photoMake').addEventListener('click', () => {
 
 // ---- edit the steps of a look by hand; the face chart redraws on every change ----
 const ALL_STEPS = [...SLOT_ORDER, ...Object.keys(FACE_STEPS).map(c => 'cat:' + c)];
-const stepPool = slot => allShades().filter(sh => SLOTS[slot] ? slot === 'waterline' ? !!sh.product.pencil : EYE_CATS.includes(sh.product.category) : inCat(sh, slot.slice(4)));
+const stepPool = slot => allShades().filter(sh => SLOTS[slot] ? slot === 'waterline' ? !!sh.water : EYE_CATS.includes(sh.product.category) : inCat(sh, slot.slice(4)));
 const stepDesigns = slot => slot === 'cat:Rhinestones' ? RH_PLACES : slot === 'cat:Graphic liner' ? GR_STYLES : null;
 const ed = { i: -1, slot: null };
 // a favorite that matched before the change follows the edit
