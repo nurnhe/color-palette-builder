@@ -1144,10 +1144,10 @@ const STASH = [
     { name: 'Grey Taupe', code: '108', finish: 'Liquid matte', group: 'matte', hex: '#7f736e', desc: 'Neutral grey-brown taupe for the crease or a soft smoky eye. Waterproof liquid matte.' },
   ] },
   { id: 'sephora-shadow-stick-liner', brand: 'Sephora Collection', name: '12H Colorful Shadow Stick & Liner', category: 'Eyeshadow', cols: 4, shades: [
-    { name: 'Baby Blue Matte', code: '21', finish: 'Cream matte', group: 'matte', hex: '#a3d5e6', also: ['Graphic liner'], desc: 'Opaque pastel baby blue in a waterproof stick. Smudge over the lid as eyeshadow or draw with it as a liner.' },
+    { name: 'Baby Blue Matte', code: '21', finish: 'Cream matte', group: 'matte', hex: '#a3d5e6', water: true, also: ['Graphic liner'], desc: 'Opaque pastel baby blue in a waterproof stick. Smudge over the lid as eyeshadow or draw with it as a liner.' },
   ] },
   { id: 'sephora-special-effects-liner', brand: 'Sephora Collection', name: '12H Colorful Special Effects Multichrome Eyeliner', category: 'Graphic liner', cols: 4, shades: [
-    { name: 'Red Solstice', code: '01', finish: 'Multichrome', group: 'metallic', hex: '#b8392b', desc: 'Red pencil that shifts to bronze and orange as the light changes. Use along the lashes or for graphic liner.' },
+    { name: 'Red Solstice', code: '01', finish: 'Multichrome', group: 'metallic', hex: '#b8392b', water: true, desc: 'Red pencil that shifts to bronze and orange as the light changes. Use along the lashes or for graphic liner.' },
     { name: 'Celestial Blue', code: '03', finish: 'Multichrome', group: 'metallic', hex: '#2f3c9c', water: true, desc: 'Navy blue pencil that shifts to plum and purple as the light changes. Use along the lashes or for graphic liner.' },
   ] },
   { id: 'sephora-intense-ink-felt', brand: 'Sephora Collection', name: '12H Intense Ink Felt Liner Classic Line', category: 'Graphic liner', cols: 4, shades: [
@@ -1582,7 +1582,7 @@ const SLOTS = {
   lid:        { label: 'Lid',              l: [35, 85],  fin: ['sparkle', 'metallic'], tip: 'Press onto the center of the lid with a flat brush or a fingertip.' },
   inner:      { label: 'Inner corner',     l: [75, 100], fin: ['sparkle', 'metallic'], tip: 'Dab on the inner corner to open up the eye.' },
   liner:      { label: 'Upper lash line',  l: [0, 25],   fin: ['matte', 'metallic'], tip: 'Push along the upper lashes with a small angled brush. Flick out for a wing.' },
-  waterline:  { label: 'Waterline',       l: [0, 30],   fin: ['matte', 'metallic'], tip: 'Line the inner rim of the lower lid, in the wet edge right against the eyeball. Keep still and look up while it sets.' },
+  waterline:  { label: 'Waterline',       l: [0, 100],   fin: ['matte', 'metallic'], tip: 'Line the inner rim of the lower lid, in the wet edge right against the eyeball. Keep still and look up while it sets.' },
   lower:      { label: 'Lower lash line',  l: [25, 65],  fin: ['matte', 'metallic', 'sparkle'], tip: 'Smudge along the lower lashes to balance the eye.' },
 };
 const SLOT_ORDER = ['base', 'transition', 'crease', 'outer', 'lid', 'inner', 'liner', 'lower', 'waterline'];
@@ -1734,7 +1734,7 @@ function coverageMiss(sh, slot, vKey) {
 function buildLook(keep = [], keepVibe = null, keepNat) {
   const vKey = keepVibe || (vibe === 'surprise' ? pick(Object.keys(VIBES)) : vibe), v = VIBES[vKey];
   const shades = allShades(), eye = shades.filter(sh => EYE_CATS.includes(sh.product.category));
-  const hasPencil = shades.some(sh => sh.water); // only the pencils KK uses on her waterline, never eyeshadow
+  const hasPencil = shades.some(sh => sh.water); // waterline only uses products KK uses there (Sephora shadow sticks and multichrome pencils), never loose eyeshadow
   const steps = eye.length ? v.slots.filter(slot => slot !== 'waterline' || hasPencil).map(slot => ({ slot, sh: null, locked: false })) : [];
   const kept = c => keep.some(k => k.slot === 'cat:' + c);
   const wants = cat => cat === 'Freckle pen' ? (kept(cat) || frecklesMode === 'on' || (frecklesMode === 'random' && Math.random() < .35))
