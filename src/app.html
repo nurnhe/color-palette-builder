@@ -1145,6 +1145,7 @@ const STASH = [
   ] },
   { id: 'sephora-shadow-stick-liner', brand: 'Sephora Collection', name: '12H Colorful Shadow Stick & Liner', category: 'Eyeshadow', cols: 4, shades: [
     { name: 'Baby Blue Matte', code: '21', finish: 'Cream matte', group: 'matte', hex: '#a3d5e6', water: true, also: ['Graphic liner'], desc: 'Opaque pastel baby blue in a waterproof stick. Smudge over the lid as eyeshadow or draw with it as a liner.' },
+    { name: 'Black Matte', code: '24', finish: 'Cream matte', group: 'matte', hex: '#17151a', water: true, also: ['Graphic liner'], desc: 'Waterproof black stick. Smudge over the lid for a smoky base, draw it as a liner, or use it on the waterline. Shade name from one retailer listing.' },
   ] },
   { id: 'sephora-special-effects-liner', brand: 'Sephora Collection', name: '12H Colorful Special Effects Multichrome Eyeliner', category: 'Graphic liner', cols: 4, shades: [
     { name: 'Red Solstice', code: '01', finish: 'Multichrome', group: 'metallic', hex: '#b8392b', water: true, desc: 'Red pencil that shifts to bronze and orange as the light changes. Use along the lashes or for graphic liner.' },
@@ -1813,6 +1814,7 @@ function renderFaceSet() {
 function eyeDefs(id) {
   return `<filter id="${id}Blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
       <filter id="${id}Soft"><feGaussianBlur stdDeviation="1.6"/></filter>
+      <filter id="${id}Sheen" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="2.2"/></filter>
       <clipPath id="${id}Above"><path d="M40,113 Q150,38 252,100 L290,70 L290,0 L10,0 L10,113 Z"/></clipPath>
       <clipPath id="${id}Eye"><path d="M48,112 Q150,40 252,100 Q150,152 48,112 Z"/></clipPath>
       <radialGradient id="${id}Iris" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${mixHex(faceHex('eyes'), '#ffffff', .22)}"/><stop offset=".55" stop-color="${faceHex('eyes')}"/><stop offset=".86" stop-color="${mixHex(faceHex('eyes'), '#101820', .35)}"/><stop offset="1" stop-color="${mixHex(faceHex('eyes'), '#101820', .6)}"/></radialGradient>
@@ -1832,6 +1834,23 @@ function lashes(hex) {
   }
   return `<path d="${d}" fill="none" stroke="${hex}" stroke-width="2.2" stroke-linecap="round"/>`;
 }
+// shiny shades get a bright sheen and glints on top; matte stays flat
+const SHINY = { metallic: 1, multi: 1.1, sparkle: 1.2, glossy: 1, dewy: .7 };
+function sheen(c, id) {
+  const g = c._g || {}, out = [];
+  const spot = { base: [152, 52, 96, 20], transition: [158, 58, 88, 18], crease: [160, 64, 80, 15], lid: [146, 76, 72, 15], outer: [236, 76, 18, 16], inner: [60, 98, 9, 9] };
+  for (const [slot, [cx, cy, rx, ry]] of Object.entries(spot)) {
+    const k = SHINY[g[slot]]; if (!k || !c[slot]) continue;
+    const hi = mixHex(c[slot], '#ffffff', .62);
+    out.push(`<ellipse cx="${cx - rx * .1}" cy="${cy - ry * .15}" rx="${rx * .8}" ry="${ry * .7}" fill="${hi}" opacity="${Math.min(1, .85 * k + .1)}" filter="url(#${id}Sheen)"/>`,
+      `<ellipse cx="${cx - rx * .2}" cy="${cy - ry * .3}" rx="${rx * .35}" ry="${ry * .22}" fill="#fff" opacity="${Math.min(.95, .6 * k)}" filter="url(#${id}Sheen)"/>`);
+    if (g[slot] === 'sparkle' || g[slot] === 'multi') for (let i = 0; i < 7; i++) {
+      const a = i * 2.4 + cx, x = cx + Math.cos(a) * rx * .7 * ((i % 3 + 1) / 3), y = cy + Math.sin(a * 1.3) * ry * .5;
+      out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i % 2 ? 1.6 : 2.4}" fill="#fff" opacity=".9"/>`);
+    }
+  }
+  return out.length ? `<g clip-path="url(#${id}Above)">${out.join('')}</g>` : '';
+}
 function eyeArt(c, id, extra = '', brow = true) {
   const el = (k, shape) => c[k] ? shape.replace('F', c[k]) : '';
   return `${brow ? `<path d="M52,40 Q150,2 266,40" fill="none" stroke="${c['Brow'] || '#5a4640'}" stroke-opacity=".55" stroke-width="8" stroke-linecap="round"/>` : ''}
@@ -1842,7 +1861,8 @@ function eyeArt(c, id, extra = '', brow = true) {
       ${el('lid', '<ellipse cx="146" cy="76" rx="86" ry="20" fill="F"/>')}
       ${el('outer', '<ellipse cx="236" cy="76" rx="24" ry="22" fill="F"/>')}
       ${el('inner', '<circle cx="60" cy="98" r="12" fill="F"/>')}
-    </g></g>
+    </g>
+    ${sheen(c, id)}</g>
     ${el('lower', `<path d="M60,118 Q150,158 250,104" fill="none" stroke="F" stroke-width="12" stroke-linecap="round" filter="url(#${id}Soft)" opacity=".95"/>`)}
     <path d="M48,112 Q150,40 252,100 Q150,152 48,112 Z" fill="url(#${id}Sclera)"/>
     <g clip-path="url(#${id}Eye)">
@@ -1862,6 +1882,7 @@ function eyeArt(c, id, extra = '', brow = true) {
 function lookColors(steps) {
   const c = {}; for (const st of steps) c[SLOTS[st.slot] ? st.slot : st.slot.slice(4)] = st.sh.hex;
   if (c['Eyeliner'] && !c.liner) c.liner = c['Eyeliner'];
+  c._g = {}; for (const st of steps) if (SLOTS[st.slot]) c._g[st.slot] = st.sh.group;
   return c;
 }
 const FRECKLES = [[121,190,1.5],[133,195,1.2],[143,200,1.4],[128,205,1.1],[112,203,1.3],[103,194,1.1],[118,214,1.2],[138,212,1.0],[96,209,1.2],[126,186,1.0],[108,184,1.0],[91,198,1.0],[148,192,1.0],[134,218,1.1]];
