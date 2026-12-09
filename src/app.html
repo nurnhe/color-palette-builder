@@ -413,6 +413,7 @@ dialog h2 { margin: 0 0 16px; font-family: var(--font-display); font-weight: 500
         Reroll unlocked
       </button>
       <button class="btn" type="button" id="save">Save</button>
+      <button class="btn" type="button" id="palLook">Make a look from this</button>
       <button class="btn" type="button" id="copyAll">Copy all</button>
     </div>
   </section>
@@ -1609,8 +1610,19 @@ const NATURE = [
 ];
 const NAT_SLOT = { base: 'light', transition: 'light', crease: 'mid', lid: 'main', outer: 'dark', inner: 'accent', lower: 'accent', liner: 'dark', waterline: 'dark' };
 let natureMode = store.get('nature', 'auto');
+if (natureMode === 'custom' && !store.get('customNat', null)) natureMode = 'auto';
 const labOf = hex => rgbToLab(hexToRgb(hex));
+let customNat = store.get('customNat', null);
+// turn a palette into the five roles a look is built from
+function natFromPalette(pal) {
+  const sw = pal.swatches.map(x => ({ hex: x.hex, ...hexToHsl(x.hex) })).sort((a, b) => a.l - b.l);
+  const bySat = [...sw].sort((a, b) => b.s * (1 - Math.abs(b.l - 50) / 60) - a.s * (1 - Math.abs(a.l - 50) / 60));
+  const main = bySat[0], accent = bySat.find(x => x !== main) || main;
+  const mid = sw[Math.floor(sw.length / 2)];
+  return { id: 'custom', custom: true, kind: 'Palette', name: pal.title || 'Your palette', note: 'Built from your palette.', light: sw[sw.length - 1].hex, mid: mid.hex, main: main.hex, dark: sw[0].hex, accent: accent.hex, face: accent.hex, all: pal.swatches.map(x => x.hex) };
+}
 function pickNature() {
+  if (natureMode === 'custom') return customNat;
   if (natureMode === 'off') return null;
   if (natureMode === 'auto') return Math.random() < .65 ? pick(NATURE) : null;
   return NATURE.find(n => n.id === natureMode) || null;
@@ -2030,7 +2042,8 @@ function renderVibes() {
 function renderLook() {
   $('lookTitle').textContent = look.title;
   const nt = look.nature; $('lookNote').hidden = !nt;
-  if (nt) $('lookNote').innerHTML = `<i style="--c:${nt.main}"></i><i style="--c:${nt.accent}"></i><i style="--c:${nt.dark}"></i> Inspired by the ${esc(nt.name.toLowerCase())}: ${esc(nt.note)}`;
+  if (nt) $('lookNote').innerHTML = nt.custom ? nt.all.map(h => `<i style="--c:${h}"></i>`).join('') + ' Built from your palette: the closest shades from your stash.'
+    : `<i style="--c:${nt.main}"></i><i style="--c:${nt.accent}"></i><i style="--c:${nt.dark}"></i> Inspired by the ${esc(nt.name.toLowerCase())}: ${esc(nt.note)}`;
   const locked = look.steps.filter(s => s.locked).length;
   $('lookMeta').textContent = look.steps.length + ' steps' + (locked ? ' · ' + locked + ' kept' : '');
   if (!look.steps.length) {
@@ -2096,10 +2109,17 @@ function renderLooksSaved() {
 }
 
 function renderNatureSel() {
-  $('natureSel').innerHTML = `<option value="auto">Nature: surprise me</option><option value="off">Nature: off</option>`
+  $('natureSel').innerHTML = `<option value="auto">Nature: surprise me</option><option value="off">Nature: off</option>${customNat ? '<option value="custom">Your palette</option>' : ''}`
     + ['Bird', 'Flower'].map(k => `<optgroup label="${k}s">${NATURE.filter(n => n.kind === k).map(n => `<option value="${n.id}">${n.name}</option>`).join('')}</optgroup>`).join('');
   $('natureSel').value = natureMode;
 }
+$('palLook').addEventListener('click', () => {
+  if (!palette || !palette.swatches.length) return;
+  customNat = natFromPalette(palette); store.set('customNat', customNat);
+  natureMode = 'custom'; store.set('nature', natureMode);
+  renderNatureSel(); showView('looks'); newLook(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast('Look made from your palette');
+});
 $('natureSel').addEventListener('change', () => { natureMode = $('natureSel').value; store.set('nature', natureMode); newLook(); });
 $('vibes').addEventListener('click', e => {
   const b = e.target.closest('[data-vibe]'); if (!b) return;
